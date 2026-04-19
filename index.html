@@ -2,133 +2,135 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Courier Dashboard</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif}
-body{background:var(--color-background-tertiary,#f5f5f3);color:var(--color-text-primary,#111);font-size:14px}
-#app{display:grid;grid-template-columns:260px 1fr 220px;grid-template-rows:48px 1fr 190px;height:100vh;min-height:600px}
-#topbar{grid-column:1/4;background:var(--color-background-primary,#fff);border-bottom:0.5px solid var(--color-border-tertiary,#ddd);display:flex;align-items:center;gap:8px;padding:0 12px}
+body{background:#f5f5f3;color:#111;font-size:14px}
+#app{display:grid;grid-template-columns:260px 1fr 220px;grid-template-rows:48px 1fr 190px;height:100vh;min-height:600px;position:relative}
+#topbar{grid-column:1/4;background:#fff;border-bottom:1px solid #e5e5e3;display:flex;align-items:center;gap:8px;padding:0 12px;flex-wrap:wrap}
 #topbar h1{font-size:14px;font-weight:500;margin-right:4px}
-.pill{font-size:11px;padding:3px 9px;border-radius:99px;border:0.5px solid;cursor:pointer;white-space:nowrap}
+.pill{font-size:11px;padding:3px 9px;border-radius:99px;border:1px solid;cursor:pointer;white-space:nowrap;background:#fff;color:#333}
 .pill-draw{background:#e6f1fb;color:#0c447c;border-color:#b5d4f4}
 .pill-draw.active{background:#185fa5;color:#fff;border-color:#185fa5}
 .pill-sim{background:#eaf3de;color:#27500a;border-color:#c0dd97}
 .pill-sim.active{background:#3b6d11;color:#fff;border-color:#3b6d11}
+.pill-gps{background:#e1f5ee;color:#085041;border-color:#9fe1cb}
+.pill-gps.active{background:#085041;color:#fff;border-color:#085041}
 .pill-sched{background:#eeedfe;color:#3c3489;border-color:#afa9ec}
 .pill-sched.active{background:#534ab7;color:#fff;border-color:#534ab7}
-#hint{font-size:11px;color:var(--color-text-secondary,#888);display:none}
-
-#sidebar{background:var(--color-background-primary,#fff);border-right:0.5px solid var(--color-border-tertiary,#ddd);overflow-y:auto;display:flex;flex-direction:column}
-#map{grid-column:2/3;grid-row:2/3}
-#channels{background:var(--color-background-primary,#fff);border-left:0.5px solid var(--color-border-tertiary,#ddd);overflow-y:auto;display:flex;flex-direction:column}
-#logpanel{grid-column:1/4;background:var(--color-background-primary,#fff);border-top:0.5px solid var(--color-border-tertiary,#ddd);overflow-y:auto;padding:8px 14px}
-
-.sec-title{font-size:11px;font-weight:500;color:var(--color-text-secondary,#666);text-transform:uppercase;letter-spacing:.05em;padding:8px 12px 5px;border-bottom:0.5px solid var(--color-border-tertiary,#eee);flex-shrink:0}
-.driver-card{padding:8px 12px;border-bottom:0.5px solid var(--color-border-tertiary,#eee);display:flex;flex-direction:column;gap:3px}
+#hint{font-size:11px;color:#888;display:none}
+#sidebar{background:#fff;border-right:1px solid #e5e5e3;overflow-y:auto;display:flex;flex-direction:column}
+#map{grid-column:2/3;grid-row:2/3;z-index:1}
+#channels{background:#fff;border-left:1px solid #e5e5e3;overflow-y:auto;display:flex;flex-direction:column}
+#logpanel{grid-column:1/4;background:#fff;border-top:1px solid #e5e5e3;overflow-y:auto;padding:8px 14px}
+.sec-title{font-size:11px;font-weight:500;color:#666;text-transform:uppercase;letter-spacing:.05em;padding:8px 12px 5px;border-bottom:1px solid #eee;flex-shrink:0}
+.driver-card{padding:8px 12px;border-bottom:1px solid #eee;display:flex;flex-direction:column;gap:3px}
 .driver-header{display:flex;align-items:center;gap:7px}
 .driver-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
 .driver-name{font-weight:500;font-size:13px;flex:1}
 .driver-status{font-size:10px;padding:1px 6px;border-radius:99px}
-.s-in{background:#eaf3de;color:#27500a}.s-out{background:#faeeda;color:#633806}.s-pre{background:#fcebeb;color:#501313;animation:blink .6s step-end 5}
+.s-in{background:#eaf3de;color:#27500a}
+.s-out{background:#faeeda;color:#633806}
+.s-pre{background:#fcebeb;color:#501313;animation:blink .6s step-end 5}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
-.driver-info{font-size:11px;color:var(--color-text-secondary,#666);margin-left:16px}
+.driver-info{font-size:11px;color:#666;margin-left:16px}
 .driver-assign{display:flex;gap:4px;margin-left:16px;margin-top:2px;flex-wrap:wrap}
-.driver-assign select,.driver-assign input{font-size:11px;padding:2px 4px;border:0.5px solid var(--color-border-tertiary,#ccc);border-radius:4px;background:var(--color-background-secondary,#f9f9f7);color:var(--color-text-primary)}
-.driver-assign select{width:100px}.driver-assign input{width:68px}
+.driver-assign select,.driver-assign input{font-size:11px;padding:2px 4px;border:1px solid #ccc;border-radius:4px;background:#f9f9f7;color:#111}
+.driver-assign select{width:100px}
+.driver-assign input{width:68px}
 .add-row{padding:8px 12px;display:flex;gap:5px;flex-shrink:0}
-.add-row input{flex:1;font-size:12px;padding:4px 7px;border:0.5px solid var(--color-border-tertiary,#ccc);border-radius:4px;background:var(--color-background-secondary,#f9f9f7);color:var(--color-text-primary)}
-.add-row button{font-size:12px;padding:4px 9px;border:0.5px solid var(--color-border-secondary,#bbb);border-radius:4px;cursor:pointer;background:var(--color-background-primary,#fff);color:var(--color-text-primary)}
-.add-row button:hover{background:var(--color-background-secondary)}
-
-.channel{border-bottom:0.5px solid var(--color-border-tertiary,#eee)}
-.channel-header{display:flex;align-items:center;gap:7px;padding:7px 10px;background:var(--color-background-primary,#fff);border-bottom:0.5px solid var(--color-border-tertiary,#eee)}
-.ch-color{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+.add-row input{flex:1;font-size:12px;padding:4px 7px;border:1px solid #ccc;border-radius:4px;background:#f9f9f7;color:#111}
+.add-row button{font-size:12px;padding:4px 9px;border:1px solid #bbb;border-radius:4px;cursor:pointer;background:#fff;color:#111}
+.add-row button:hover{background:#f0f0ee}
+.channel{border-bottom:1px solid #eee}
+.channel-header{display:flex;align-items:center;gap:7px;padding:7px 10px;background:#fff;border-bottom:1px solid #eee}
+.ch-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
 .ch-name{font-size:12px;font-weight:500;flex:1}
-.ch-count{font-size:10px;padding:1px 6px;border-radius:99px;background:var(--color-background-secondary);color:var(--color-text-secondary)}
+.ch-count{font-size:10px;padding:1px 6px;border-radius:99px;background:#f0f0ee;color:#666}
 .ch-drivers{padding:5px 8px;display:flex;flex-direction:column;gap:3px;min-height:28px}
-.ch-driver-row{display:flex;align-items:center;gap:5px;padding:3px 6px;border-radius:5px;border:0.5px solid var(--color-border-tertiary,#eee);background:var(--color-background-secondary)}
-.ch-driver-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
-.ch-driver-name{font-size:11px;flex:1}
-.ch-driver-time{font-size:10px;color:var(--color-text-secondary)}
-.ch-driver-badge{font-size:10px;padding:1px 5px;border-radius:99px}
-.ch-pre-row{border-color:#f09595!important;background:#fcebeb!important}
-.ch-in-row{border-color:#c0dd97!important;background:#eaf3de!important}
-.no-channels{padding:10px;font-size:12px;color:var(--color-text-secondary)}
-
-#log-title{font-size:12px;font-weight:500;margin-bottom:4px;color:var(--color-text-secondary)}
-.log-entry{font-size:11px;padding:2px 0;border-bottom:0.5px solid var(--color-border-tertiary,#eee);display:flex;gap:6px;align-items:flex-start}
-.log-time{color:var(--color-text-secondary);min-width:52px;font-variant-numeric:tabular-nums}
-.log-type{padding:1px 5px;border-radius:99px;font-size:10px;flex-shrink:0}
-.lt-enter{background:#eaf3de;color:#27500a}.lt-exit{background:#faeeda;color:#633806}.lt-pre{background:#fcebeb;color:#501313;font-weight:500}
-.log-msg{color:var(--color-text-primary);flex:1}
-.alert-banner{position:fixed;top:54px;right:12px;border-radius:8px;padding:7px 12px;font-size:12px;z-index:9999;max-width:220px;transition:opacity .4s;border:0.5px solid}
-
-/* ---- SCHEDULER OVERLAY ---- */
-#schedOverlay{display:none;position:absolute;top:0;left:0;width:100%;height:100%;background:var(--color-background-tertiary,#f5f5f3);z-index:500;overflow-y:auto;padding:1rem}
-.sched-toolbar{display:flex;align-items:center;gap:8px;margin-bottom:1rem;flex-wrap:wrap}
-.sched-toolbar h2{font-size:14px;font-weight:500;flex:1}
-.week-nav button{font-size:11px;padding:3px 9px;border:0.5px solid var(--color-border-secondary,#bbb);border-radius:6px;cursor:pointer;background:var(--color-background-primary,#fff);color:var(--color-text-primary)}
-.week-nav button:hover{background:var(--color-background-secondary)}
-.week-label{font-size:11px;color:var(--color-text-secondary);min-width:120px;text-align:center}
-.view-toggle{display:flex;border:0.5px solid var(--color-border-secondary,#bbb);border-radius:6px;overflow:hidden}
-.view-toggle button{font-size:11px;padding:3px 9px;border:none;cursor:pointer;background:var(--color-background-primary,#fff);color:var(--color-text-secondary)}
-.view-toggle button.active{background:var(--color-background-secondary);color:var(--color-text-primary);font-weight:500}
-.rider-sel{font-size:11px;padding:3px 7px;border:0.5px solid var(--color-border-secondary,#bbb);border-radius:6px;background:var(--color-background-primary,#fff);color:var(--color-text-primary)}
-
+.ch-row{display:flex;align-items:center;gap:5px;padding:3px 6px;border-radius:5px;border:1px solid #eee;background:#f5f5f3}
+.ch-rdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.ch-rname{font-size:11px;flex:1}
+.ch-rtime{font-size:10px;color:#888}
+.ch-badge{font-size:10px;padding:1px 5px;border-radius:99px}
+.ch-pre{border-color:#f09595!important;background:#fcebeb!important}
+.ch-in{border-color:#c0dd97!important;background:#eaf3de!important}
+.no-ch{padding:10px;font-size:12px;color:#888}
+#log-title{font-size:12px;font-weight:500;margin-bottom:4px;color:#666}
+.log-entry{font-size:11px;padding:2px 0;border-bottom:1px solid #eee;display:flex;gap:6px;align-items:flex-start}
+.log-time{color:#888;min-width:52px;font-variant-numeric:tabular-nums}
+.log-tag{padding:1px 5px;border-radius:99px;font-size:10px;flex-shrink:0}
+.lt-enter{background:#eaf3de;color:#27500a}
+.lt-exit{background:#faeeda;color:#633806}
+.lt-pre{background:#fcebeb;color:#501313;font-weight:500}
+.log-msg{color:#111;flex:1}
+#alertBanner{position:fixed;top:54px;right:12px;border-radius:8px;padding:7px 12px;font-size:12px;z-index:9999;max-width:220px;transition:opacity .4s;border:1px solid;display:none}
+/* scheduler overlay */
+#schedOverlay{display:none;position:absolute;top:48px;left:0;width:100%;height:calc(100% - 48px);background:#f5f5f3;z-index:100;overflow-y:auto;padding:1rem}
+.sched-bar{display:flex;align-items:center;gap:8px;margin-bottom:1rem;flex-wrap:wrap}
+.sched-bar h2{font-size:14px;font-weight:500;flex:1}
+.wk-nav{display:flex;align-items:center;gap:5px}
+.wk-nav button{font-size:11px;padding:3px 9px;border:1px solid #bbb;border-radius:6px;cursor:pointer;background:#fff;color:#111}
+.wk-nav button:hover{background:#f0f0ee}
+.wk-label{font-size:11px;color:#666;min-width:130px;text-align:center}
+.vtoggle{display:flex;border:1px solid #bbb;border-radius:6px;overflow:hidden}
+.vtoggle button{font-size:11px;padding:3px 9px;border:none;cursor:pointer;background:#fff;color:#888}
+.vtoggle button.active{background:#f0f0ee;color:#111;font-weight:500}
+.rsel{font-size:11px;padding:3px 7px;border:1px solid #bbb;border-radius:6px;background:#fff;color:#111}
 .sgrid-wrap{overflow-x:auto}
-.sgrid{display:grid;grid-template-columns:72px repeat(7,minmax(0,1fr));border:0.5px solid var(--color-border-tertiary,#ddd);border-radius:10px;overflow:hidden;background:var(--color-background-primary,#fff)}
-.col-head{font-size:11px;font-weight:500;color:var(--color-text-secondary);padding:7px 5px;text-align:center;border-bottom:0.5px solid var(--color-border-tertiary,#ddd);border-right:0.5px solid var(--color-border-tertiary,#ddd);background:var(--color-background-secondary)}
-.col-head:last-child{border-right:none}
-.col-head.today{color:#0c447c;background:#e6f1fb}
-.slot-label{font-size:11px;color:var(--color-text-secondary);padding:8px 6px;border-right:0.5px solid var(--color-border-tertiary,#ddd);border-bottom:0.5px solid var(--color-border-tertiary,#eee);background:var(--color-background-secondary);display:flex;flex-direction:column;gap:1px;justify-content:center}
-.slot-label span{font-size:9px;color:var(--color-text-tertiary,#aaa)}
-.scell{padding:4px 3px;border-right:0.5px solid var(--color-border-tertiary,#ddd);border-bottom:0.5px solid var(--color-border-tertiary,#eee);min-height:62px;display:flex;flex-direction:column;gap:2px;cursor:pointer;transition:background .15s}
+.sgrid{display:grid;grid-template-columns:72px repeat(7,minmax(0,1fr));border:1px solid #e5e5e3;border-radius:10px;overflow:hidden;background:#fff}
+.colh{font-size:11px;font-weight:500;color:#666;padding:7px 5px;text-align:center;border-bottom:1px solid #e5e5e3;border-right:1px solid #e5e5e3;background:#f5f5f3}
+.colh:last-child{border-right:none}
+.colh.today{color:#0c447c;background:#e6f1fb}
+.slbl{font-size:11px;color:#666;padding:8px 6px;border-right:1px solid #e5e5e3;border-bottom:1px solid #eee;background:#f5f5f3;display:flex;flex-direction:column;gap:1px;justify-content:center}
+.slbl span{font-size:9px;color:#aaa}
+.scell{padding:4px 3px;border-right:1px solid #e5e5e3;border-bottom:1px solid #eee;min-height:62px;display:flex;flex-direction:column;gap:2px;cursor:pointer}
 .scell:last-child{border-right:none}
-.scell:hover{background:var(--color-background-secondary)}
+.scell:hover{background:#f9f9f7}
 .scell.today-col{background:#e6f1fb18}
-.schip{border-radius:4px;padding:2px 4px;font-size:10px;display:flex;flex-direction:column;gap:1px;border:0.5px solid;cursor:pointer}
+.schip{border-radius:4px;padding:2px 4px;font-size:10px;display:flex;flex-direction:column;gap:1px;border:1px solid;cursor:pointer}
 .schip:hover{opacity:.75}
-.schip-name{font-weight:500;font-size:10px}
-.schip-meta{font-size:9px;opacity:.8}
-.sadd-btn{font-size:10px;color:var(--color-text-tertiary,#aaa);padding:2px 3px;border-radius:4px;border:0.5px dashed var(--color-border-tertiary,#ddd);text-align:center;cursor:pointer;margin-top:auto}
-.sadd-btn:hover{border-color:var(--color-border-secondary);color:var(--color-text-secondary)}
-.last-row .scell,.last-row .slot-label{border-bottom:none}
-
+.schip-n{font-weight:500;font-size:10px}
+.schip-m{font-size:9px;opacity:.8}
+.sadd{font-size:10px;color:#aaa;padding:2px 3px;border-radius:4px;border:1px dashed #ddd;text-align:center;cursor:pointer;margin-top:auto}
+.sadd:hover{border-color:#bbb;color:#666}
+.last-row .scell,.last-row .slbl{border-bottom:none}
 .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:.75rem}
-.stat{background:var(--color-background-secondary);border-radius:8px;padding:.6rem .9rem}
-.stat-label{font-size:11px;color:var(--color-text-secondary);margin-bottom:3px}
-.stat-val{font-size:20px;font-weight:500;color:var(--color-text-primary)}
-.stat-sub{font-size:10px;color:var(--color-text-secondary);margin-top:1px}
-
+.stat{background:#f0f0ee;border-radius:8px;padding:.6rem .9rem}
+.stat-lbl{font-size:11px;color:#666;margin-bottom:3px}
+.stat-val{font-size:20px;font-weight:500;color:#111}
+.stat-sub{font-size:10px;color:#888;margin-top:1px}
 .modal-bg{background:rgba(0,0,0,.35);min-height:300px;display:flex;align-items:center;justify-content:center;border-radius:10px;margin-top:.75rem;padding:1rem}
-.modal{background:var(--color-background-primary,#fff);border-radius:12px;border:0.5px solid var(--color-border-tertiary,#ddd);padding:1.1rem;width:100%;max-width:300px}
-.modal h3{font-size:13px;font-weight:500;margin-bottom:10px;color:var(--color-text-primary)}
-.modal label{font-size:11px;color:var(--color-text-secondary);display:block;margin-bottom:3px;margin-top:9px}
-.modal select{width:100%;font-size:12px;padding:4px 7px;border:0.5px solid var(--color-border-secondary,#bbb);border-radius:5px;background:var(--color-background-secondary);color:var(--color-text-primary)}
+.modal{background:#fff;border-radius:12px;border:1px solid #e5e5e3;padding:1.1rem;width:100%;max-width:300px}
+.modal h3{font-size:13px;font-weight:500;margin-bottom:10px;color:#111}
+.modal label{font-size:11px;color:#666;display:block;margin-bottom:3px;margin-top:9px}
+.modal select{width:100%;font-size:12px;padding:4px 7px;border:1px solid #bbb;border-radius:5px;background:#f9f9f7;color:#111}
 .modal-actions{display:flex;gap:6px;margin-top:12px;justify-content:flex-end}
-.modal-actions button{font-size:12px;padding:4px 12px;border:0.5px solid var(--color-border-secondary,#bbb);border-radius:5px;cursor:pointer;background:var(--color-background-primary,#fff);color:var(--color-text-primary)}
+.modal-actions button{font-size:12px;padding:4px 12px;border:1px solid #bbb;border-radius:5px;cursor:pointer;background:#fff;color:#111}
 .btn-ok{background:#534ab7!important;color:#fff!important;border-color:#534ab7!important}
 .btn-ok:hover{background:#3c3489!important}
 .btn-ok:disabled{opacity:.4;cursor:default}
-.quota-bar{display:flex;gap:4px;align-items:center;margin-top:8px}
+.qdots{display:flex;gap:4px;align-items:center;margin-top:8px}
 .qdot{width:9px;height:9px;border-radius:2px}
-.qdot.on{background:#534ab7}.qdot.off{background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary,#ddd)}
-.quota-text{font-size:11px;color:var(--color-text-secondary);margin-left:3px}
+.qdot.on{background:#534ab7}
+.qdot.off{background:#eee;border:1px solid #ddd}
+.qtext{font-size:11px;color:#666;margin-left:3px}
 </style>
 </head>
 <body>
-<div id="app" style="position:relative">
+<div id="app">
   <div id="topbar">
-    <h1>Courier Notifier</h1>
+    <h1>Courier Dashboard</h1>
     <button class="pill pill-draw" id="btnDraw" onclick="toggleDraw()">+ Draw zone</button>
     <button class="pill pill-sim" id="btnSim" onclick="toggleSim()">Simulate</button>
-    <button class="pill" id="btnGPS" onclick="toggleGPS()" style="background:#e1f5ee;color:#085041;border-color:#9fe1cb">GPS track</button>
-    <span id="hint">Click map to place points — double-click to finish</span>
+    <button class="pill pill-gps" id="btnGPS" onclick="toggleGPS()">GPS track</button>
+    <span id="hint">Click map to place points, double-click to finish</span>
     <div style="flex:1"></div>
     <button class="pill pill-sched" id="btnSched" onclick="toggleSched()">Weekly slots</button>
   </div>
-
   <div id="sidebar">
     <div class="sec-title">Drivers</div>
     <div id="driverList"></div>
@@ -137,42 +139,32 @@ body{background:var(--color-background-tertiary,#f5f5f3);color:var(--color-text-
       <button onclick="addDriver()">Add</button>
     </div>
   </div>
-
   <div id="map"></div>
-
   <div id="channels">
     <div class="sec-title">Zone channels</div>
-    <div id="channelList"><div class="no-channels">Draw zones to see channels</div></div>
+    <div id="channelList"><div class="no-ch">Draw zones to see channels</div></div>
   </div>
-
   <div id="logpanel">
     <div id="log-title">Event log</div>
     <div id="logEntries"></div>
   </div>
-
-  <!-- SCHEDULER OVERLAY -->
   <div id="schedOverlay">
-    <div class="sched-toolbar">
+    <div class="sched-bar">
       <h2>Weekly hour slots</h2>
-      <div class="week-nav" style="display:flex;align-items:center;gap:5px">
-        <button onclick="shiftWeek(-1)">&#8592;</button>
-        <span class="week-label" id="weekLabel"></span>
-        <button onclick="shiftWeek(1)">&#8594;</button>
+      <div class="wk-nav">
+        <button onclick="shiftWeek(-1)">&larr;</button>
+        <span class="wk-label" id="weekLabel"></span>
+        <button onclick="shiftWeek(1)">&rarr;</button>
       </div>
-      <div class="view-toggle">
+      <div class="vtoggle">
         <button class="active" id="btnAdminV" onclick="setSchedView('admin')">Admin</button>
         <button id="btnRiderV" onclick="setSchedView('rider')">Rider</button>
       </div>
-      <select class="rider-sel" id="riderSel" style="display:none" onchange="renderSched()"></select>
+      <select class="rsel" id="riderSel" style="display:none" onchange="renderSched()"></select>
       <button class="pill pill-sched active" style="margin-left:auto" onclick="toggleSched()">Close</button>
     </div>
-
-    <div class="sgrid-wrap">
-      <div class="sgrid" id="sgrid"></div>
-    </div>
-
+    <div class="sgrid-wrap"><div class="sgrid" id="sgrid"></div></div>
     <div class="summary" id="schedSummary"></div>
-
     <div class="modal-bg" id="modalBg" style="display:none">
       <div class="modal">
         <h3 id="modalTitle">Reserve slot</h3>
@@ -186,7 +178,7 @@ body{background:var(--color-background-tertiary,#f5f5f3);color:var(--color-text-
           <option value="3">3h</option>
           <option value="2">2h (half slot)</option>
         </select>
-        <div class="quota-bar" id="quotaBar"></div>
+        <div class="qdots" id="quotaBar"></div>
         <div class="modal-actions">
           <button onclick="closeModal()">Cancel</button>
           <button class="btn-ok" id="confirmBtn" onclick="confirmReserve()">Reserve</button>
@@ -195,307 +187,355 @@ body{background:var(--color-background-tertiary,#f5f5f3);color:var(--color-text-
     </div>
   </div>
 </div>
-<div id="alertBanner" style="display:none" class="alert-banner"></div>
+<div id="alertBanner"></div>
 
 <script>
-const ZCOLORS=['#185fa5','#639922','#993556','#ba7517','#533ab7','#0f6e56','#993c1d'];
-const DCOLORS=['#185fa5','#639922','#993556','#ba7517','#533ab7','#0f6e56','#993c1d','#888780'];
-const DLIGHT=['#e6f1fb','#eaf3de','#fbeaf0','#faeeda','#eeedfe','#e1f5ee','#faece7','#f1efe8'];
-const DBORDER=['#b5d4f4','#c0dd97','#f4c0d1','#fac775','#afa9ec','#9fe1cb','#f5c4b3','#d3d1c7'];
-const SLOTS=[{label:'8am',sub:'8:00–12:00'},{label:'12pm',sub:'12:00–16:00'},{label:'4pm',sub:'16:00–20:00'}];
-const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+var ZCOLORS=['#185fa5','#639922','#993556','#ba7517','#533ab7','#0f6e56','#993c1d'];
+var DCOLORS=['#185fa5','#639922','#993556','#ba7517','#533ab7','#0f6e56','#993c1d','#888780'];
+var DLIGHT=['#e6f1fb','#eaf3de','#fbeaf0','#faeeda','#eeedfe','#e1f5ee','#faece7','#f1efe8'];
+var DBORDER=['#b5d4f4','#c0dd97','#f4c0d1','#fac775','#afa9ec','#9fe1cb','#f5c4b3','#d3d1c7'];
+var SLOTS=[{label:'8am',sub:'8:00-12:00'},{label:'12pm',sub:'12:00-16:00'},{label:'4pm',sub:'16:00-20:00'}];
+var DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 
-let zones=[],drivers=[],drawMode=false,simMode=false,drawPts=[],tmpLine=null,tmpMks=[];
-let simInt=null,alertTO=null,schedVisible=false;
-let gpsMode=false,gpsWatchId=null,gpsDriver=null,gpsMarker=null;
-let weekOffset=0,schedView='admin',pending={};
-let reservations={};
+var zones=[], drivers=[];
+var drawMode=false, simMode=false, drawPts=[], tmpLine=null, tmpMks=[];
+var simInt=null, alertTO=null, schedVisible=false;
+var gpsMode=false, gpsWatchId=null, gpsDriver=null, gpsMarker=null;
+var weekOffset=0, schedView='admin', pending={}, reservations={};
 
-const map=L.map('map').setView([34.020,−6.841],13);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+var map = L.map('map').setView([34.020, -6.841], 13);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '&copy; OpenStreetMap contributors'
+}).addTo(map);
 
-function toggleDraw(){
-  drawMode=!drawMode;
-  document.getElementById('btnDraw').classList.toggle('active',drawMode);
-  document.getElementById('hint').style.display=drawMode?'inline':'none';
-  if(!drawMode)cancelDraw();
+function toggleDraw() {
+  drawMode = !drawMode;
+  document.getElementById('btnDraw').classList.toggle('active', drawMode);
+  document.getElementById('hint').style.display = drawMode ? 'inline' : 'none';
+  if (!drawMode) cancelDraw();
 }
-function cancelDraw(){
-  drawPts=[];tmpMks.forEach(m=>map.removeLayer(m));tmpMks=[];
-  if(tmpLine){map.removeLayer(tmpLine);tmpLine=null;}
+
+function cancelDraw() {
+  drawPts = [];
+  tmpMks.forEach(function(m){ map.removeLayer(m); });
+  tmpMks = [];
+  if (tmpLine) { map.removeLayer(tmpLine); tmpLine = null; }
 }
-map.on('click',e=>{
-  if(!drawMode)return;
-  drawPts.push([e.latlng.lat,e.latlng.lng]);
-  tmpMks.push(L.circleMarker(e.latlng,{radius:4,color:'#185fa5',fillColor:'#85b7eb',fillOpacity:1}).addTo(map));
-  if(tmpLine)map.removeLayer(tmpLine);
-  if(drawPts.length>1)tmpLine=L.polyline(drawPts,{color:'#185fa5',dashArray:'4 4',weight:2}).addTo(map);
+
+map.on('click', function(e) {
+  if (!drawMode) return;
+  drawPts.push([e.latlng.lat, e.latlng.lng]);
+  var m = L.circleMarker(e.latlng, {radius:4, color:'#185fa5', fillColor:'#85b7eb', fillOpacity:1}).addTo(map);
+  tmpMks.push(m);
+  if (tmpLine) map.removeLayer(tmpLine);
+  if (drawPts.length > 1) tmpLine = L.polyline(drawPts, {color:'#185fa5', dashArray:'4 4', weight:2}).addTo(map);
 });
-map.on('dblclick',e=>{if(drawMode&&drawPts.length>=3)finishZone();});
 
-function finishZone(){
-  const name=prompt('Zone name:','Zone '+(zones.length+1));
-  if(!name){cancelDraw();toggleDraw();return;}
-  const col=ZCOLORS[zones.length%ZCOLORS.length];
-  const poly=L.polygon(drawPts,{color:col,fillColor:col,fillOpacity:.15,weight:2}).addTo(map);
-  poly.bindTooltip(name,{permanent:true,direction:'center',opacity:.85});
-  zones.push({name,poly,color:col});
-  cancelDraw();toggleDraw();
-  syncZoneSelects();renderAll();
+map.on('dblclick', function(e) {
+  if (drawMode && drawPts.length >= 3) finishZone();
+});
+
+function finishZone() {
+  var name = prompt('Zone name:', 'Zone ' + (zones.length + 1));
+  if (!name) { cancelDraw(); toggleDraw(); return; }
+  var col = ZCOLORS[zones.length % ZCOLORS.length];
+  var poly = L.polygon(drawPts, {color:col, fillColor:col, fillOpacity:.15, weight:2}).addTo(map);
+  poly.bindTooltip(name, {permanent:true, direction:'center', opacity:.85});
+  zones.push({name:name, poly:poly, color:col});
+  cancelDraw(); toggleDraw();
+  syncZoneSelects(); renderAll();
 }
 
-function syncZoneSelects(){
-  const mz=document.getElementById('mZone');
-  mz.innerHTML=zones.length?zones.map(z=>`<option>${z.name}</option>`).join(''):'<option>No zones</option>';
+function syncZoneSelects() {
+  var mz = document.getElementById('mZone');
+  mz.innerHTML = zones.length ? zones.map(function(z){ return '<option>'+z.name+'</option>'; }).join('') : '<option>No zones</option>';
 }
 
-function pip(lat,lng,poly){
-  const pts=poly.getLatLngs()[0];let inside=false;
-  for(let i=0,j=pts.length-1;i<pts.length;j=i++){
-    const xi=pts[i].lat,yi=pts[i].lng,xj=pts[j].lat,yj=pts[j].lng;
-    if(((yi>lng)!=(yj>lng))&&(lat<(xj-xi)*(lng-yi)/(yj-yi)+xi))inside=!inside;
-  }return inside;
+function pip(lat, lng, poly) {
+  var pts = poly.getLatLngs()[0];
+  var inside = false;
+  for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    var xi=pts[i].lat, yi=pts[i].lng, xj=pts[j].lat, yj=pts[j].lng;
+    if (((yi > lng) !== (yj > lng)) && (lat < (xj-xi)*(lng-yi)/(yj-yi)+xi)) inside = !inside;
+  }
+  return inside;
 }
 
-function addDriver(){
-  const inp=document.getElementById('driverInput');
-  const name=inp.value.trim();if(!name)return;inp.value='';
-  const idx=drivers.length;
-  const col=DCOLORS[idx%DCOLORS.length];
-  const c=map.getCenter();
-  const lat=c.lat+(Math.random()-.5)*.04,lng=c.lng+(Math.random()-.5)*.04;
-  const marker=L.circleMarker([lat,lng],{radius:8,color:'#fff',weight:2,fillColor:col,fillOpacity:1}).addTo(map);
-  marker.bindTooltip(name,{permanent:false,direction:'top'});
-  drivers.push({name,color:col,light:DLIGHT[idx%DLIGHT.length],border:DBORDER[idx%DBORDER.length],lat,lng,marker,zoneIdx:null,checkTime:'',inZone:false,currentZoneName:'',preAlerted:false,vx:(Math.random()-.5)*.0003,vy:(Math.random()-.5)*.0003});
-  syncRiderSelects();renderAll();
+function addDriver() {
+  var inp = document.getElementById('driverInput');
+  var name = inp.value.trim();
+  if (!name) return;
+  inp.value = '';
+  var idx = drivers.length;
+  var col = DCOLORS[idx % DCOLORS.length];
+  var c = map.getCenter();
+  var lat = c.lat + (Math.random()-.5)*.04;
+  var lng = c.lng + (Math.random()-.5)*.04;
+  var marker = L.circleMarker([lat,lng], {radius:8, color:'#fff', weight:2, fillColor:col, fillOpacity:1}).addTo(map);
+  marker.bindTooltip(name, {permanent:false, direction:'top'});
+  drivers.push({
+    name:name, color:col,
+    light:DLIGHT[idx%DLIGHT.length], border:DBORDER[idx%DBORDER.length],
+    lat:lat, lng:lng, marker:marker,
+    zoneIdx:null, checkTime:'', inZone:false, currentZoneName:'',
+    preAlerted:false,
+    vx:(Math.random()-.5)*.0003, vy:(Math.random()-.5)*.0003
+  });
+  syncRiderSelects(); renderAll();
 }
 
-function syncRiderSelects(){
-  const rs=document.getElementById('riderSel');
-  const mr=document.getElementById('mRider');
-  const names=drivers.map(d=>d.name);
-  rs.innerHTML=names.map(n=>`<option>${n}</option>`).join('');
-  mr.innerHTML=names.length?names.map(n=>`<option>${n}</option>`).join(''):'<option>No drivers</option>';
+function syncRiderSelects() {
+  var rs = document.getElementById('riderSel');
+  var mr = document.getElementById('mRider');
+  var names = drivers.map(function(d){ return d.name; });
+  rs.innerHTML = names.map(function(n){ return '<option>'+n+'</option>'; }).join('');
+  mr.innerHTML = names.length ? names.map(function(n){ return '<option>'+n+'</option>'; }).join('') : '<option>No drivers</option>';
 }
 
-function assignZone(i,val){drivers[i].zoneIdx=val===''?null:parseInt(val);drivers[i].preAlerted=false;renderAll();}
-function assignTime(i,val){drivers[i].checkTime=val;drivers[i].preAlerted=false;renderAll();}
-
-function toggleSim(){
-  simMode=!simMode;
-  document.getElementById('btnSim').classList.toggle('active',simMode);
-  if(simMode)simInt=setInterval(tick,800);else clearInterval(simInt);
-}
-
-function tick(){
-  const now=new Date();
-  drivers.forEach((d,i)=>{
-    d.lat+=d.vx+(Math.random()-.5)*.0001;
-    d.lng+=d.vy+(Math.random()-.5)*.0001;
-    d.vx=Math.max(-.0006,Math.min(.0006,d.vx+(Math.random()-.5)*.00005));
-    d.vy=Math.max(-.0006,Math.min(.0006,d.vy+(Math.random()-.5)*.00005));
-    d.marker.setLatLng([d.lat,d.lng]);
-    let nowIn=false,curZ='';
-    zones.forEach(z=>{if(pip(d.lat,d.lng,z.poly)){nowIn=true;curZ=z.name;}});
-    if(nowIn&&!d.inZone){addLog('enter',d.name,`entered "${curZ}"`,now);showAlert(`${d.name} entered ${curZ}`,'enter');}
-    else if(!nowIn&&d.inZone){addLog('exit',d.name,`exited "${d.currentZoneName}"`,now);showAlert(`${d.name} left ${d.currentZoneName}`,'exit');}
-    d.inZone=nowIn;d.currentZoneName=curZ;
-    if(d.zoneIdx!=null&&d.checkTime&&!d.inZone&&!d.preAlerted){
-      const[hh,mm]=d.checkTime.split(':').map(Number);
-      const tgt=new Date(now);tgt.setHours(hh,mm,0,0);
-      const diff=(tgt-now)/60000;
-      if(diff>0&&diff<=10){
-        d.preAlerted=true;
-        const zn=zones[d.zoneIdx]?.name||'zone';
-        addLog('pre',d.name,`must reach "${zn}" by ${d.checkTime} — ${Math.round(diff)} min left`,now);
-        showAlert(`PRE-ALERT: ${d.name} → ${zn} by ${d.checkTime}`,'pre');
-      }
-    }
-  });renderAll();
-}
-
-function addLog(type,driver,msg,time){
-  const el=document.getElementById('logEntries');
-  const ts=time.toTimeString().slice(0,8);
-  const lbl=type==='enter'?'ENTER':type==='exit'?'EXIT':'PRE-ALERT';
-  const cls=type==='enter'?'lt-enter':type==='exit'?'lt-exit':'lt-pre';
-  const row=document.createElement('div');row.className='log-entry';
-  row.innerHTML=`<span class="log-time">${ts}</span><span class="log-type ${cls}">${lbl}</span><span class="log-msg"><b>${driver}</b> ${msg}</span>`;
-  el.insertBefore(row,el.firstChild);
-  if(el.children.length>80)el.removeChild(el.lastChild);
-}
-
-function showAlert(msg,type){
-  const b=document.getElementById('alertBanner');
-  const s={enter:{bg:'#eaf3de',col:'#27500a',bdr:'#c0dd97'},exit:{bg:'#faeeda',col:'#633806',bdr:'#fac775'},pre:{bg:'#fcebeb',col:'#501313',bdr:'#f09595'}}[type];
-  b.textContent=msg;b.style.cssText=`display:block;opacity:1;background:${s.bg};color:${s.col};border-color:${s.bdr}`;
-  clearTimeout(alertTO);alertTO=setTimeout(()=>{b.style.opacity='0';setTimeout(()=>b.style.display='none',400);},3500);
-}
-
-function renderAll(){renderDrivers();renderChannels();}
-
-function renderDrivers(){
-  const el=document.getElementById('driverList');
-  if(!drivers.length){el.innerHTML='<div style="padding:10px 12px;font-size:12px;color:var(--color-text-secondary,#888)">No drivers yet</div>';return;}
-  el.innerHTML=drivers.map((d,i)=>{
-    const sc=d.preAlerted?'s-pre':d.inZone?'s-in':'s-out';
-    const st=d.preAlerted?'PRE-ALERT':d.inZone?'In zone':'Outside';
-    const zo=zones.map((z,zi)=>`<option value="${zi}" ${d.zoneIdx==zi?'selected':''}>${z.name}</option>`).join('');
-    const zname=d.zoneIdx!=null?zones[d.zoneIdx]?.name||'—':'—';
-    return `<div class="driver-card">
-      <div class="driver-header"><div class="driver-dot" style="background:${d.color}"></div><span class="driver-name">${d.name}</span><span class="driver-status ${sc}">${st}</span></div>
-      <div class="driver-info">Zone: ${zname} | Check-in: ${d.checkTime||'—'}</div>
-      <div class="driver-assign">
-        <select onchange="assignZone(${i},this.value)"><option value="">— zone —</option>${zo}</select>
-        <input type="time" value="${d.checkTime}" onchange="assignTime(${i},this.value)"/>
-      </div>
-    </div>`;
-  }).join('');
-}
-
-function renderChannels(){
-  const el=document.getElementById('channelList');
-  if(!zones.length){el.innerHTML='<div class="no-channels">Draw zones to see channels</div>';return;}
-  el.innerHTML=zones.map((z,zi)=>{
-    const inside=drivers.filter(d=>d.currentZoneName===z.name).length;
-    const relevant=drivers.filter(d=>d.zoneIdx===zi||d.currentZoneName===z.name);
-    const uniq=[];const seen={};relevant.forEach(d=>{if(!seen[d.name]){seen[d.name]=1;uniq.push(d);}});
-    const rows=uniq.length?uniq.map(d=>{
-      const isHere=d.currentZoneName===z.name;
-      const isPre=d.preAlerted&&d.zoneIdx===zi&&!isHere;
-      const rc=isPre?'ch-pre-row':isHere?'ch-in-row':'';
-      const badge=isPre?`<span class="ch-driver-badge" style="background:#fcebeb;color:#501313">!</span>`:isHere?`<span class="ch-driver-badge" style="background:#eaf3de;color:#27500a">IN</span>`:`<span class="ch-driver-badge" style="background:#faeeda;color:#633806">OUT</span>`;
-      return `<div class="ch-driver-row ${rc}"><div class="ch-driver-dot" style="background:${d.color}"></div><span class="ch-driver-name">${d.name}</span><span class="ch-driver-time">${d.checkTime||''}</span>${badge}</div>`;
-    }).join(''):'<div style="font-size:11px;color:var(--color-text-secondary,#aaa);font-style:italic;padding:2px 0">no drivers assigned</div>';
-    return `<div class="channel"><div class="channel-header"><div class="ch-color" style="background:${z.color}"></div><span class="ch-name">${z.name}</span><span class="ch-count">${inside} inside</span></div><div class="ch-drivers">${rows}</div></div>`;
-  }).join('');
-}
-
-/* ---- GPS TRACKING ---- */
-function toggleGPS(){
-  if(!gpsMode){startGPS();}else{stopGPS();}
-}
-
-function startGPS(){
-  if(!navigator.geolocation){alert('Geolocation is not supported by your browser.');return;}
-  if(!drivers.length){alert('Add at least one driver first, then enable GPS tracking.');return;}
-  const name=prompt('Which driver is on this device?\n\n'+drivers.map(d=>d.name).join(', '),drivers[0].name);
-  if(!name)return;
-  gpsDriver=drivers.find(d=>d.name===name);
-  if(!gpsDriver){alert('Driver not found.');return;}
-  gpsMode=true;
-  document.getElementById('btnGPS').style.background='#085041';
-  document.getElementById('btnGPS').style.color='#fff';
-  document.getElementById('btnGPS').style.borderColor='#085041';
-  document.getElementById('btnGPS').textContent='GPS: '+gpsDriver.name;
-  if(gpsMarker)map.removeLayer(gpsMarker);
-  gpsMarker=L.circleMarker([gpsDriver.lat,gpsDriver.lng],{radius:11,color:'#fff',weight:3,fillColor:'#1d9e75',fillOpacity:1}).addTo(map);
-  gpsMarker.bindTooltip(gpsDriver.name+' (GPS)',{permanent:true,direction:'top'});
-  gpsWatchId=navigator.geolocation.watchPosition(pos=>{
-    const lat=pos.coords.latitude,lng=pos.coords.longitude;
-    const now=new Date();
-    const prevIn=gpsDriver.inZone;
-    const prevZ=gpsDriver.currentZoneName;
-    gpsDriver.lat=lat;gpsDriver.lng=lng;
-    gpsMarker.setLatLng([lat,lng]);
-    map.panTo([lat,lng]);
-    let nowIn=false,curZ='';
-    zones.forEach(z=>{if(pip(lat,lng,z.poly)){nowIn=true;curZ=z.name;}});
-    if(nowIn&&!prevIn){addLog('enter',gpsDriver.name,`entered "${curZ}"`,now);showAlert(`${gpsDriver.name} entered ${curZ}`,'enter');}
-    else if(!nowIn&&prevIn){addLog('exit',gpsDriver.name,`exited "${prevZ}"`,now);showAlert(`${gpsDriver.name} left ${prevZ}`,'exit');}
-    gpsDriver.inZone=nowIn;gpsDriver.currentZoneName=curZ;
-    if(gpsDriver.zoneIdx!=null&&gpsDriver.checkTime&&!gpsDriver.inZone&&!gpsDriver.preAlerted){
-      const[hh,mm]=gpsDriver.checkTime.split(':').map(Number);
-      const tgt=new Date(now);tgt.setHours(hh,mm,0,0);
-      const diff=(tgt-now)/60000;
-      if(diff>0&&diff<=10){
-        gpsDriver.preAlerted=true;
-        const zn=zones[gpsDriver.zoneIdx]?.name||'zone';
-        addLog('pre',gpsDriver.name,`must reach "${zn}" by ${gpsDriver.checkTime} — ${Math.round(diff)} min left`,now);
-        showAlert(`PRE-ALERT: ${gpsDriver.name} → ${zn} by ${gpsDriver.checkTime}`,'pre');
-      }
-    }
-    renderAll();
-  },err=>{
-    alert('GPS error: '+err.message);stopGPS();
-  },{enableHighAccuracy:true,maximumAge:3000,timeout:10000});
-}
-
-function stopGPS(){
-  if(gpsWatchId!=null){navigator.geolocation.clearWatch(gpsWatchId);gpsWatchId=null;}
-  gpsMode=false;gpsDriver=null;
-  if(gpsMarker){map.removeLayer(gpsMarker);gpsMarker=null;}
-  const btn=document.getElementById('btnGPS');
-  btn.style.background='#e1f5ee';btn.style.color='#085041';btn.style.borderColor='#9fe1cb';btn.textContent='GPS track';
+function assignZone(i, val) {
+  drivers[i].zoneIdx = val === '' ? null : parseInt(val);
+  drivers[i].preAlerted = false;
   renderAll();
 }
 
-/* ---- SCHEDULER ---- */
-function toggleSched(){
-  schedVisible=!schedVisible;
-  document.getElementById('schedOverlay').style.display=schedVisible?'block':'none';
-  document.getElementById('btnSched').classList.toggle('active',schedVisible);
-  if(schedVisible){syncZoneSelects();syncRiderSelects();renderSched();}
+function assignTime(i, val) {
+  drivers[i].checkTime = val;
+  drivers[i].preAlerted = false;
+  renderAll();
 }
 
-function setSchedView(v){
-  schedView=v;
-  document.getElementById('btnAdminV').classList.toggle('active',v==='admin');
-  document.getElementById('btnRiderV').classList.toggle('active',v==='rider');
-  document.getElementById('riderSel').style.display=v==='rider'?'block':'none';
+function toggleSim() {
+  simMode = !simMode;
+  document.getElementById('btnSim').classList.toggle('active', simMode);
+  if (simMode) simInt = setInterval(tick, 800);
+  else clearInterval(simInt);
+}
+
+function tick() {
+  var now = new Date();
+  drivers.forEach(function(d, i) {
+    if (gpsDriver && d.name === gpsDriver.name) return;
+    d.lat += d.vx + (Math.random()-.5)*.0001;
+    d.lng += d.vy + (Math.random()-.5)*.0001;
+    d.vx = Math.max(-.0006, Math.min(.0006, d.vx + (Math.random()-.5)*.00005));
+    d.vy = Math.max(-.0006, Math.min(.0006, d.vy + (Math.random()-.5)*.00005));
+    d.marker.setLatLng([d.lat, d.lng]);
+    checkDriver(d, now);
+  });
+  renderAll();
+}
+
+function checkDriver(d, now) {
+  var prevIn = d.inZone, prevZ = d.currentZoneName;
+  var nowIn = false, curZ = '';
+  zones.forEach(function(z) { if (pip(d.lat, d.lng, z.poly)) { nowIn = true; curZ = z.name; } });
+  if (nowIn && !prevIn) { addLog('enter', d.name, 'entered "'+curZ+'"', now); showAlert(d.name+' entered '+curZ, 'enter'); }
+  else if (!nowIn && prevIn) { addLog('exit', d.name, 'exited "'+prevZ+'"', now); showAlert(d.name+' left '+prevZ, 'exit'); }
+  d.inZone = nowIn; d.currentZoneName = curZ;
+  if (d.zoneIdx != null && d.checkTime && !d.inZone && !d.preAlerted) {
+    var parts = d.checkTime.split(':');
+    var tgt = new Date(now); tgt.setHours(parseInt(parts[0]), parseInt(parts[1]), 0, 0);
+    var diff = (tgt - now) / 60000;
+    if (diff > 0 && diff <= 10) {
+      d.preAlerted = true;
+      var zn = zones[d.zoneIdx] ? zones[d.zoneIdx].name : 'zone';
+      addLog('pre', d.name, 'must reach "'+zn+'" by '+d.checkTime+' - '+Math.round(diff)+' min left', now);
+      showAlert('PRE-ALERT: '+d.name+' to '+zn+' by '+d.checkTime, 'pre');
+    }
+  }
+}
+
+function toggleGPS() {
+  if (!gpsMode) startGPS(); else stopGPS();
+}
+
+function startGPS() {
+  if (!navigator.geolocation) { alert('Geolocation not supported by your browser.'); return; }
+  if (!drivers.length) { alert('Add at least one driver first.'); return; }
+  var names = drivers.map(function(d){ return d.name; }).join(', ');
+  var name = prompt('Which driver is on this device?\n\n' + names, drivers[0].name);
+  if (!name) return;
+  var found = null;
+  drivers.forEach(function(d){ if (d.name === name) found = d; });
+  if (!found) { alert('Driver not found.'); return; }
+  gpsDriver = found;
+  gpsMode = true;
+  var btn = document.getElementById('btnGPS');
+  btn.classList.add('active');
+  btn.textContent = 'GPS: ' + gpsDriver.name;
+  if (gpsMarker) map.removeLayer(gpsMarker);
+  gpsMarker = L.circleMarker([gpsDriver.lat, gpsDriver.lng], {radius:11, color:'#fff', weight:3, fillColor:'#1d9e75', fillOpacity:1}).addTo(map);
+  gpsMarker.bindTooltip(gpsDriver.name + ' (GPS)', {permanent:true, direction:'top'});
+  gpsWatchId = navigator.geolocation.watchPosition(function(pos) {
+    var lat = pos.coords.latitude, lng = pos.coords.longitude;
+    gpsDriver.lat = lat; gpsDriver.lng = lng;
+    gpsMarker.setLatLng([lat, lng]);
+    map.panTo([lat, lng]);
+    checkDriver(gpsDriver, new Date());
+    renderAll();
+  }, function(err) {
+    alert('GPS error: ' + err.message); stopGPS();
+  }, {enableHighAccuracy:true, maximumAge:3000, timeout:10000});
+}
+
+function stopGPS() {
+  if (gpsWatchId != null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
+  gpsMode = false; gpsDriver = null;
+  if (gpsMarker) { map.removeLayer(gpsMarker); gpsMarker = null; }
+  var btn = document.getElementById('btnGPS');
+  btn.classList.remove('active');
+  btn.textContent = 'GPS track';
+  renderAll();
+}
+
+function addLog(type, driver, msg, time) {
+  var el = document.getElementById('logEntries');
+  var ts = time.toTimeString().slice(0,8);
+  var lbl = type==='enter'?'ENTER':type==='exit'?'EXIT':'PRE-ALERT';
+  var cls = type==='enter'?'lt-enter':type==='exit'?'lt-exit':'lt-pre';
+  var row = document.createElement('div'); row.className = 'log-entry';
+  row.innerHTML = '<span class="log-time">'+ts+'</span><span class="log-tag '+cls+'">'+lbl+'</span><span class="log-msg"><b>'+driver+'</b> '+msg+'</span>';
+  el.insertBefore(row, el.firstChild);
+  if (el.children.length > 80) el.removeChild(el.lastChild);
+}
+
+function showAlert(msg, type) {
+  var b = document.getElementById('alertBanner');
+  var styles = {
+    enter:{bg:'#eaf3de',col:'#27500a',bdr:'#c0dd97'},
+    exit:{bg:'#faeeda',col:'#633806',bdr:'#fac775'},
+    pre:{bg:'#fcebeb',col:'#501313',bdr:'#f09595'}
+  };
+  var s = styles[type];
+  b.textContent = msg;
+  b.style.cssText = 'display:block;opacity:1;background:'+s.bg+';color:'+s.col+';border-color:'+s.bdr+';position:fixed;top:54px;right:12px;border-radius:8px;padding:7px 12px;font-size:12px;z-index:9999;max-width:220px;border:1px solid;transition:opacity .4s';
+  clearTimeout(alertTO);
+  alertTO = setTimeout(function(){ b.style.opacity='0'; setTimeout(function(){ b.style.display='none'; }, 400); }, 3500);
+}
+
+function renderAll() { renderDrivers(); renderChannels(); }
+
+function renderDrivers() {
+  var el = document.getElementById('driverList');
+  if (!drivers.length) { el.innerHTML='<div style="padding:10px 12px;font-size:12px;color:#888">No drivers yet</div>'; return; }
+  el.innerHTML = drivers.map(function(d, i) {
+    var sc = d.preAlerted?'s-pre':d.inZone?'s-in':'s-out';
+    var st = d.preAlerted?'PRE-ALERT':d.inZone?'In zone':'Outside';
+    var zo = zones.map(function(z,zi){ return '<option value="'+zi+'"'+(d.zoneIdx==zi?' selected':'')+'>'+z.name+'</option>'; }).join('');
+    var zname = d.zoneIdx!=null && zones[d.zoneIdx] ? zones[d.zoneIdx].name : 'none';
+    return '<div class="driver-card">'
+      +'<div class="driver-header"><div class="driver-dot" style="background:'+d.color+'"></div>'
+      +'<span class="driver-name">'+d.name+'</span>'
+      +'<span class="driver-status '+sc+'">'+st+'</span></div>'
+      +'<div class="driver-info">Zone: '+zname+' | Check-in: '+(d.checkTime||'--')+'</div>'
+      +'<div class="driver-assign">'
+      +'<select onchange="assignZone('+i+',this.value)"><option value="">-- zone --</option>'+zo+'</select>'
+      +'<input type="time" value="'+d.checkTime+'" onchange="assignTime('+i+',this.value)"/>'
+      +'</div></div>';
+  }).join('');
+}
+
+function renderChannels() {
+  var el = document.getElementById('channelList');
+  if (!zones.length) { el.innerHTML='<div class="no-ch">Draw zones to see channels</div>'; return; }
+  el.innerHTML = zones.map(function(z, zi) {
+    var inside = drivers.filter(function(d){ return d.currentZoneName===z.name; }).length;
+    var seen = {}, uniq = [];
+    drivers.forEach(function(d){ if ((d.zoneIdx===zi||d.currentZoneName===z.name)&&!seen[d.name]){seen[d.name]=1;uniq.push(d);} });
+    var rows = uniq.length ? uniq.map(function(d){
+      var isHere = d.currentZoneName===z.name;
+      var isPre = d.preAlerted && d.zoneIdx===zi && !isHere;
+      var rc = isPre?'ch-pre':isHere?'ch-in':'';
+      var badge = isPre
+        ? '<span class="ch-badge" style="background:#fcebeb;color:#501313">!</span>'
+        : isHere
+          ? '<span class="ch-badge" style="background:#eaf3de;color:#27500a">IN</span>'
+          : '<span class="ch-badge" style="background:#faeeda;color:#633806">OUT</span>';
+      return '<div class="ch-row '+rc+'"><div class="ch-rdot" style="background:'+d.color+'"></div>'
+        +'<span class="ch-rname">'+d.name+'</span>'
+        +'<span class="ch-rtime">'+(d.checkTime||'')+'</span>'+badge+'</div>';
+    }).join('') : '<div style="font-size:11px;color:#aaa;font-style:italic;padding:2px 0">no drivers assigned</div>';
+    return '<div class="channel">'
+      +'<div class="channel-header"><div class="ch-dot" style="background:'+z.color+'"></div>'
+      +'<span class="ch-name">'+z.name+'</span>'
+      +'<span class="ch-count">'+inside+' inside</span></div>'
+      +'<div class="ch-drivers">'+rows+'</div></div>';
+  }).join('');
+}
+
+function toggleSched() {
+  schedVisible = !schedVisible;
+  document.getElementById('schedOverlay').style.display = schedVisible ? 'block' : 'none';
+  document.getElementById('btnSched').classList.toggle('active', schedVisible);
+  if (schedVisible) { syncZoneSelects(); syncRiderSelects(); renderSched(); }
+}
+
+function setSchedView(v) {
+  schedView = v;
+  document.getElementById('btnAdminV').classList.toggle('active', v==='admin');
+  document.getElementById('btnRiderV').classList.toggle('active', v==='rider');
+  document.getElementById('riderSel').style.display = v==='rider' ? 'block' : 'none';
   renderSched();
 }
 
-function shiftWeek(d){weekOffset+=d;renderSched();}
+function shiftWeek(d) { weekOffset += d; renderSched(); }
 
-function weekDates(){
-  const now=new Date();
-  const mon=new Date(now);mon.setDate(now.getDate()-((now.getDay()+6)%7)+weekOffset*7);
-  return Array.from({length:7},(_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d;});
-}
-function dayKey(d){return d.toISOString().slice(0,10);}
-function isToday(d){return dayKey(d)===dayKey(new Date());}
-function riderCount(rider,dates){
-  return dates.reduce((a,d)=>a+SLOTS.filter((_,si)=>(reservations[`${dayKey(d)}_${si}`]||[]).some(r=>r.rider===rider)).length,0);
+function weekDates() {
+  var now = new Date();
+  var mon = new Date(now);
+  mon.setDate(now.getDate() - ((now.getDay()+6)%7) + weekOffset*7);
+  var arr = [];
+  for (var i=0;i<7;i++) { var d=new Date(mon); d.setDate(mon.getDate()+i); arr.push(d); }
+  return arr;
 }
 
-function renderSched(){
-  const dates=weekDates();
-  const fmt=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
-  document.getElementById('weekLabel').textContent=`${fmt(dates[0])} – ${fmt(dates[6])}`;
-  const currentRider=document.getElementById('riderSel').value;
-  const g=document.getElementById('sgrid');g.innerHTML='';
+function dayKey(d) { return d.toISOString().slice(0,10); }
+function isToday(d) { return dayKey(d)===dayKey(new Date()); }
 
-  const corner=document.createElement('div');corner.className='col-head';corner.textContent='Slot';g.appendChild(corner);
-  dates.forEach((d,i)=>{
-    const h=document.createElement('div');h.className='col-head'+(isToday(d)?' today':'');
-    h.innerHTML=`<div style="font-size:11px;font-weight:500">${DAYS[i]}</div><div style="font-size:10px;color:${isToday(d)?'#185fa5':'var(--color-text-tertiary,#aaa)'};margin-top:1px">${d.getDate()}</div>`;
+function riderCount(rider, dates) {
+  return dates.reduce(function(a,d){
+    return a + SLOTS.filter(function(_,si){ return (reservations[dayKey(d)+'_'+si]||[]).some(function(r){ return r.rider===rider; }); }).length;
+  }, 0);
+}
+
+function renderSched() {
+  var dates = weekDates();
+  var fmt = function(d){ return d.toLocaleDateString('en-GB',{day:'numeric',month:'short'}); };
+  document.getElementById('weekLabel').textContent = fmt(dates[0]) + ' - ' + fmt(dates[6]);
+  var currentRider = document.getElementById('riderSel').value;
+  var g = document.getElementById('sgrid'); g.innerHTML = '';
+  var corner = document.createElement('div'); corner.className='colh'; corner.textContent='Slot'; g.appendChild(corner);
+  dates.forEach(function(d,i){
+    var h = document.createElement('div');
+    h.className = 'colh' + (isToday(d)?' today':'');
+    h.innerHTML = '<div style="font-size:11px;font-weight:500">'+DAYS[i]+'</div><div style="font-size:10px;color:'+(isToday(d)?'#185fa5':'#aaa')+';margin-top:1px">'+d.getDate()+'</div>';
     g.appendChild(h);
   });
-
-  SLOTS.forEach((slot,si)=>{
-    const isLast=si===SLOTS.length-1;
-    const lbl=document.createElement('div');lbl.className=`slot-label${isLast?' last-row':''}`;
-    lbl.innerHTML=`<strong style="font-size:11px">${slot.label}</strong><span>${slot.sub}</span>`;g.appendChild(lbl);
-    dates.forEach((d,di)=>{
-      const key=`${dayKey(d)}_${si}`;
-      const cell=document.createElement('div');cell.className=`scell${isLast?' last-row':''}${isToday(d)?' today-col':''}`;
-      const entries=(reservations[key]||[]);
-      const visible=schedView==='admin'?entries:entries.filter(r=>r.rider===currentRider);
-      visible.forEach(r=>{
-        const dr=drivers.find(x=>x.name===r.rider);
-        const chip=document.createElement('div');chip.className='schip';
-        chip.style.background=dr?dr.light:'var(--color-background-secondary)';
-        chip.style.borderColor=dr?dr.border:'var(--color-border-tertiary)';
-        chip.style.color=dr?dr.color:'var(--color-text-secondary)';
-        chip.innerHTML=`<span class="schip-name">${r.rider}</span><span class="schip-meta">${r.zone} · ${r.hours}h</span>`;
-        chip.onclick=e=>{e.stopPropagation();removeRes(key,r);};
+  SLOTS.forEach(function(slot, si){
+    var isLast = si===SLOTS.length-1;
+    var lbl = document.createElement('div'); lbl.className='slbl'+(isLast?' last-row':'');
+    lbl.innerHTML = '<strong style="font-size:11px">'+slot.label+'</strong><span>'+slot.sub+'</span>';
+    g.appendChild(lbl);
+    dates.forEach(function(d){
+      var key = dayKey(d)+'_'+si;
+      var cell = document.createElement('div');
+      cell.className = 'scell'+(isLast?' last-row':'')+(isToday(d)?' today-col':'');
+      var entries = reservations[key]||[];
+      var visible = schedView==='admin' ? entries : entries.filter(function(r){ return r.rider===currentRider; });
+      visible.forEach(function(r){
+        var dr = null; drivers.forEach(function(x){ if(x.name===r.rider) dr=x; });
+        var chip = document.createElement('div'); chip.className='schip';
+        chip.style.background = dr ? dr.light : '#f5f5f3';
+        chip.style.borderColor = dr ? dr.border : '#ddd';
+        chip.style.color = dr ? dr.color : '#666';
+        chip.innerHTML = '<span class="schip-n">'+r.rider+'</span><span class="schip-m">'+r.zone+' - '+r.hours+'h</span>';
+        chip.onclick = (function(k,res){ return function(e){ e.stopPropagation(); removeRes(k,res); }; })(key,r);
         cell.appendChild(chip);
       });
-      const canAdd=schedView==='admin'?true:riderCount(currentRider,dates)<2;
-      if(canAdd&&visible.length<4){
-        const ab=document.createElement('div');ab.className='sadd-btn';ab.textContent='+ reserve';
-        ab.onclick=e=>{e.stopPropagation();openModal(key,d,si,currentRider);};
+      var canAdd = schedView==='admin' || riderCount(currentRider,weekDates())<2;
+      if (canAdd && visible.length < 4) {
+        var ab = document.createElement('div'); ab.className='sadd'; ab.textContent='+ reserve';
+        ab.onclick = (function(k,dd,s,cr){ return function(e){ e.stopPropagation(); openModal(k,dd,s,cr); }; })(key,d,si,currentRider);
         cell.appendChild(ab);
       }
       g.appendChild(cell);
@@ -504,46 +544,63 @@ function renderSched(){
   renderSchedSummary(dates);
 }
 
-function openModal(key,date,si,currentRider){
-  pending={key,date,si};
-  document.getElementById('modalTitle').textContent=`${DAYS[date.getDay()===0?6:date.getDay()-1]} ${date.getDate()} · ${SLOTS[si].sub}`;
-  if(schedView==='rider'&&currentRider)document.getElementById('mRider').value=currentRider;
+function openModal(key, date, si, currentRider) {
+  pending = {key:key, date:date, si:si};
+  var day = DAYS[date.getDay()===0?6:date.getDay()-1];
+  document.getElementById('modalTitle').textContent = day+' '+date.getDate()+' - '+SLOTS[si].sub;
+  if (schedView==='rider' && currentRider) document.getElementById('mRider').value = currentRider;
   updateQuota();
-  document.getElementById('modalBg').style.display='flex';
-}
-function updateQuota(){
-  const dates=weekDates();
-  const rider=document.getElementById('mRider').value;
-  const count=riderCount(rider,dates);
-  document.getElementById('quotaBar').innerHTML=`<div class="qdot ${count>=1?'on':'off'}"></div><div class="qdot ${count>=2?'on':'off'}"></div><span class="quota-text">${rider}: ${count}/2 slots this week</span>`;
-  const btn=document.getElementById('confirmBtn');btn.disabled=count>=2;btn.style.opacity=count>=2?'.4':'1';
-}
-function closeModal(){document.getElementById('modalBg').style.display='none';}
-function confirmReserve(){
-  const rider=document.getElementById('mRider').value;
-  const zone=document.getElementById('mZone').value;
-  const hours=parseInt(document.getElementById('mHours').value);
-  if(riderCount(rider,weekDates())>=2&&schedView==='rider'){closeModal();return;}
-  if(!reservations[pending.key])reservations[pending.key]=[];
-  reservations[pending.key].push({rider,zone,hours});
-  closeModal();renderSched();
-}
-function removeRes(key,entry){
-  if(!reservations[key])return;
-  const idx=reservations[key].findIndex(r=>r.rider===entry.rider&&r.zone===entry.zone&&r.hours===entry.hours);
-  if(idx>-1)reservations[key].splice(idx,1);renderSched();
+  document.getElementById('modalBg').style.display = 'flex';
 }
 
-function renderSchedSummary(dates){
-  const el=document.getElementById('schedSummary');
-  const weekE=dates.reduce((acc,d)=>acc.concat(...SLOTS.map((_,si)=>reservations[`${dayKey(d)}_${si}`]||[])),[]);
-  const weekH=weekE.reduce((a,r)=>a+r.hours,0);
-  const active=new Set(weekE.map(r=>r.rider)).size;
-  const avg=active?Math.round(weekH/active):0;
-  el.innerHTML=`
-    <div class="stat"><div class="stat-label">This week — total hours</div><div class="stat-val">${weekH}h</div><div class="stat-sub">${weekE.length} reservations</div></div>
-    <div class="stat"><div class="stat-label">Active riders</div><div class="stat-val">${active}</div><div class="stat-sub">of ${drivers.length} registered</div></div>
-    <div class="stat"><div class="stat-label">Avg hours / rider</div><div class="stat-val">${avg}h</div><div class="stat-sub">this week</div></div>`;
+function updateQuota() {
+  var dates = weekDates();
+  var rider = document.getElementById('mRider').value;
+  var count = riderCount(rider, dates);
+  document.getElementById('quotaBar').innerHTML =
+    '<div class="qdot '+(count>=1?'on':'off')+'"></div>'
+    +'<div class="qdot '+(count>=2?'on':'off')+'"></div>'
+    +'<span class="qtext">'+rider+': '+count+'/2 slots this week</span>';
+  var btn = document.getElementById('confirmBtn');
+  btn.disabled = (count >= 2 && schedView==='rider');
+  btn.style.opacity = (count>=2 && schedView==='rider') ? '.4' : '1';
+}
+
+function closeModal() { document.getElementById('modalBg').style.display='none'; }
+
+function confirmReserve() {
+  var rider = document.getElementById('mRider').value;
+  var zone = document.getElementById('mZone').value;
+  var hours = parseInt(document.getElementById('mHours').value);
+  if (schedView==='rider' && riderCount(rider,weekDates())>=2) { closeModal(); return; }
+  if (!reservations[pending.key]) reservations[pending.key]=[];
+  reservations[pending.key].push({rider:rider, zone:zone, hours:hours});
+  closeModal(); renderSched();
+}
+
+function removeRes(key, entry) {
+  if (!reservations[key]) return;
+  var idx = -1;
+  reservations[key].forEach(function(r,i){ if(r.rider===entry.rider&&r.zone===entry.zone&&r.hours===entry.hours) idx=i; });
+  if (idx>-1) reservations[key].splice(idx,1);
+  renderSched();
+}
+
+function renderSchedSummary(dates) {
+  var el = document.getElementById('schedSummary');
+  var weekE = dates.reduce(function(acc,d){
+    SLOTS.forEach(function(_,si){ (reservations[dayKey(d)+'_'+si]||[]).forEach(function(r){ acc.push(r); }); });
+    return acc;
+  },[]);
+  var weekH = weekE.reduce(function(a,r){ return a+r.hours; },0);
+  var active = {};
+  weekE.forEach(function(r){ active[r.rider]=1; });
+  var aCount = Object.keys(active).length;
+  var avg = aCount ? Math.round(weekH/aCount) : 0;
+  el.innerHTML =
+    '<div class="stat"><div class="stat-lbl">This week - total hours</div><div class="stat-val">'+weekH+'h</div><div class="stat-sub">'+weekE.length+' reservations</div></div>'
+    +'<div class="stat"><div class="stat-lbl">Active riders</div><div class="stat-val">'+aCount+'</div><div class="stat-sub">of '+drivers.length+' registered</div></div>'
+    +'<div class="stat"><div class="stat-lbl">Avg hours / rider</div><div class="stat-val">'+avg+'h</div><div class="stat-sub">this week</div></div>';
 }
 
 renderAll();
